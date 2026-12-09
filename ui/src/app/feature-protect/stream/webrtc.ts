@@ -50,8 +50,8 @@ export class WebRTCStream implements StreamTransport {
     private debug: DebugService,
   ) {
     this.webSocket = new WebSocket(getWebSocketUrl('/api/ws/webrtc?src=' + encodeURIComponent(camera)), [], { startClosed: true });
-    this.webSocket.onopen = async () => this.onWebSocketOpen();
-    this.webSocket.onclose = async (e) => this.onWebSocketClose(e);
+    this.webSocket.onopen = () => this.onWebSocketOpen();
+    this.webSocket.onclose = (e) => this.onWebSocketClose(e);
     this.webSocket.onmessage = (e) => this.onWebSocketMessage(e);
     this.webSocket.onerror = (e) => this.onWebSocketError(e);
     this.webSocket.binaryType = 'arraybuffer';
@@ -227,7 +227,7 @@ export class WebRTCStream implements StreamTransport {
   }
 
   /** Cleans up the current connection and reconnects when required. */
-  private async onWebSocketClose(e: CloseEvent) {
+  private onWebSocketClose(e: CloseEvent) {
     const socketError = this.lastWebSocketError;
     this.lastWebSocketError = null;
 
@@ -266,7 +266,7 @@ export class WebRTCStream implements StreamTransport {
   }
 
   /** Logs unexpected signaling socket errors. */
-  private async onWebSocketError(event: Event) {
+  private onWebSocketError(event: Event) {
     this.lastWebSocketError = this.describeWebSocketError(event);
     this.debug.log('%s: WebSocket error event. %s', this.camera, this.lastWebSocketError);
   }

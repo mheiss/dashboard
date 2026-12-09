@@ -1,6 +1,8 @@
 import { expect, test } from '@playwright/test';
 import { BehaviorSubject } from 'rxjs';
+import { DebugService } from '../src/app/utils/debug.service';
 import { AdaptiveStream } from '../src/app/feature-protect/stream/adaptive-stream';
+import { MseStream } from '../src/app/feature-protect/stream/mse';
 import { isWebRtcHealthy, probeBackoff } from '../src/app/feature-protect/stream/transport-policy';
 import {
   createEmptyReport,
@@ -171,6 +173,31 @@ test.describe('adaptive stream', () => {
     expect(world.mse.starts).toBe(1);
     expect(world.mse.halts).toBe(0);
   });
+});
+
+test('reconnects on a current MSE SourceBuffer error but ignores errors from an old buffer', () => {
+  const stream = new MseStream('camera', new DebugService());
+  stream['started'] = true;
+  stream['openedAt'] = Date.now();
+  const createBuffer = () => {
+    const buffer = new EventTarget() as SourceBuffer;
+    stream['mediaSource'] = Object.assign(new EventTarget(), { addSourceBuffer: () => buffer }) as unknown as MediaSource;
+    stream['sourceBuffer'] = null;
+    stream['createSourceBuffer']('video/mp4');
+    return buffer;
+  };
+
+  const oldBuffer = createBuffer();
+  const currentBuffer = createBuffer();
+  oldBuffer.dispatchEvent(new Event('error'));
+  expect(stream['sourceBuffer']).toBe(currentBuffer);
+  expect(stream.snapshot().status).toBe('offline');
+
+  currentBuffer.dispatchEvent(new Event('error'));
+  expect(stream['sourceBuffer']).toBeNull();
+  expect(stream.snapshot().status).toBe('connecting');
+  expect(stream.usable).toBe(true);
+  stream.halt();
 });
 
 test('requests MSE first and tries WebRTC when MSE delivers nothing', async ({ page }) => {

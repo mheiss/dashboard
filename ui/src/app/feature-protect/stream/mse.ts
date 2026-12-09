@@ -179,6 +179,9 @@ export class MseStream implements StreamTransport {
     try {
       const sourceBuffer = mediaSource.addSourceBuffer(mimeType);
       sourceBuffer.mode = 'segments';
+      sourceBuffer.addEventListener('error', () => {
+        if (this.sourceBuffer === sourceBuffer) this.reconnect('SourceBuffer error');
+      });
       sourceBuffer.addEventListener('updateend', () => this.onUpdateEnd());
       this.sourceBuffer = sourceBuffer;
       this.debug.log('%s: MSE stream with codecs %s.', this.camera, mimeType);
