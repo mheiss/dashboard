@@ -1,9 +1,6 @@
 package cloud.heiss.dashboard.proxy;
 
-import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
-import java.util.Base64;
-import java.util.List;
 
 import io.quarkus.vertx.http.HttpServerOptionsCustomizer;
 import io.vertx.core.http.HttpServerOptions;
@@ -13,13 +10,13 @@ import jakarta.enterprise.context.ApplicationScoped;
 @ApplicationScoped
 public class OpenhabWebSocketProxy extends WebSocketProxy implements HttpServerOptionsCustomizer {
 
-    private static final String OPENHAB_WS_ACCESS_TOKEN = "org.openhab.ws.accessToken.base64.";
     private static final String OPENHAB_WS_PROTOCOL = "org.openhab.ws.protocol.default";
 
     @Override
     protected void configure(WebSocketConnectOptions options) {
-        String encoded = Base64.getEncoder().encodeToString(config.openhabToken().orElseThrow().getBytes(StandardCharsets.UTF_8));
-        options.setAllowOriginHeader(true).setSubProtocols(List.of(OPENHAB_WS_PROTOCOL, OPENHAB_WS_ACCESS_TOKEN + encoded));
+        options.getHeaders().remove("X-OPENHAB-TOKEN");
+        options.getHeaders().set("Authorization", "Bearer " + config.openhabToken().orElseThrow());
+        options.setAllowOriginHeader(true);
     }
 
     @Override

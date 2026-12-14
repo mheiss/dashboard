@@ -10,7 +10,6 @@ import java.net.http.HttpResponse;
 import java.net.http.WebSocket;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
-import java.util.Base64;
 import java.util.Objects;
 import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.CompletableFuture;
@@ -53,7 +52,6 @@ import jakarta.ws.rs.ServiceUnavailableException;
 public class OpenhabService {
 
     private static final Logger LOG = Logger.getLogger(OpenhabService.class);
-    private static final String PROTOCOL = "org.openhab.ws.protocol.default";
     private static final String HEARTBEAT = """
             {"type":"WebSocketEvent","topic":"openhab/websocket/heartbeat","payload":"PING","source":"Dashboard"}
             """;
@@ -118,10 +116,8 @@ public class OpenhabService {
         try {
             OpenhabItems configured = loadItems();
             URI endpoint = URI.create(proxy.openhabUrl().orElseThrow().toString().replaceFirst("^http", "ws")).resolve("/ws");
-            String token = Base64.getEncoder()
-                    .encodeToString(proxy.openhabToken().orElseThrow().getBytes(StandardCharsets.UTF_8));
             http.newWebSocketBuilder().connectTimeout(Duration.ofMillis(proxy.connectTimeoutMs()))
-                    .subprotocols(PROTOCOL, "org.openhab.ws.accessToken.base64." + token)
+                    .header("Authorization", "Bearer " + proxy.openhabToken().orElseThrow())
                     .buildAsync(endpoint, new Listener(configured)).whenComplete((connected, failure) -> {
                         connecting.set(false);
                         if (failure != null) {
@@ -309,14 +305,14 @@ public class OpenhabService {
     }
 
     /**
-     * Prepares an openHAB request with the private raw authorization token and configured timeout.
+     * Prepares an openHAB request with the private bearer token and configured timeout.
      *
      * @param endpoint the upstream REST endpoint
      * @return a request builder ready for method and body configuration
      */
     private HttpRequest.Builder authenticated(URI endpoint) {
         return HttpRequest.newBuilder(endpoint).timeout(Duration.ofMillis(proxy.requestTimeoutMs())).header("Authorization",
-                proxy.openhabToken().orElseThrow());
+                "Bearer " + proxy.openhabToken().orElseThrow());
     }
 
     /**

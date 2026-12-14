@@ -32,6 +32,7 @@ public class OpenhabProxy extends HttpProxy {
 
     @Override
     protected void configureHttpHeaders(MultiMap headers) {
-        headers.set("Authorization", config.openhabToken().orElseThrow());
+        headers.remove("X-OPENHAB-TOKEN");
+        headers.set("Authorization", "Bearer " + config.openhabToken().orElseThrow());
     }
 }
